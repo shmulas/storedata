@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>המשימות שלי</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;700;800&family=Noto+Sans+Hebrew:wght@300;400;700&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f5f0e8;
+      --ink: #1a1a1a;
+      --accent: #e84c3d;
+      --done-color: #9e9e9e;
+      --border: 2px solid var(--ink);
+      --radius: 0px;
+      --card-bg: #fff;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Noto Sans Hebrew', sans-serif;
+      min-height: 100vh;
+      padding: 2rem 1rem 4rem;
+    }
+
+    /* Noise texture overlay */
+    body::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+      background-size: 200px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .container {
+      max-width: 640px;
+      margin: 0 auto;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header */
+    header {
+      margin-bottom: 2.5rem;
+      border-bottom: 4px solid var(--ink);
+      padding-bottom: 1.5rem;
+    }
+
+    .header-label {
+      font-family: 'Syne', sans-serif;
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.4rem;
+    }
+
+    h1 {
+      font-family: 'Syne', sans-serif;
+      font-size: clamp(2.8rem, 8vw, 4.5rem);
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+    }
+
+    .stats {
+      margin-top: 0.8rem;
+      font-size: 0.85rem;
+      color: #666;
+      font-weight: 300;
+    }
+
+    .stats span {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    /* Input area */
+    .input-row {
+      display: flex;
+      gap: 0;
+      margin-bottom: 2rem;
+      border: var(--border);
+      background: var(--card-bg);
+      transition: box-shadow 0.15s;
+    }
+
+    .input-row:focus-within {
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    #new-todo {
+      flex: 1;
+      padding: 1rem 1.2rem;
+      border: none;
+      font-size: 1rem;
+      font-family: 'Noto Sans Hebrew', sans-serif;
+      background: transparent;
+      color: var(--ink);
+      outline: none;
+      direction: rtl;
+    }
+
+    #new-todo::placeholder { color: #bbb; }
+
+    #add-btn {
+      padding: 0 1.4rem;
+      background: var(--ink);
+      color: #fff;
+      border: none;
+      font-family: 'Syne', sans-serif;
+      font-size: 1.4rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s;
+      border-right: var(--border);
+    }
+
+    #add-btn:hover { background: var(--accent); }
+    #add-btn:active { transform: scale(0.97); }
+
+    /* Filter tabs */
+    .filters {
+      display: flex;
+      gap: 0;
+      margin-bottom: 1.5rem;
+      border: var(--border);
+      overflow: hidden;
+    }
+
+    .filter-btn {
+      flex: 1;
+      padding: 0.55rem;
+      background: transparent;
+      border: none;
+      border-left: 1px solid var(--ink);
+      font-family: 'Syne', sans-serif;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      cursor: pointer;
+      transition: all 0.15s;
+      color: var(--ink);
+    }
+
+    .filter-btn:last-child { border-left: none; }
+    .filter-btn:hover { background: var(--bg); }
+    .filter-btn.active { background: var(--ink); color: #fff; }
+
+    /* Todo list */
+    #todo-list {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+      border: var(--border);
+    }
+
+    #todo-list:empty::after {
+      content: 'אין משימות — תוסיף אחת!';
+      display: block;
+      text-align: center;
+      padding: 3rem 1rem;
+      color: #bbb;
+      font-size: 0.9rem;
+      border: var(--border);
+      background: var(--card-bg);
+    }
+
+    /* Todo item */
+    .todo-item {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      padding: 1rem 1.2rem;
+      background: var(--card-bg);
+      border-bottom: 1px solid #e0ddd5;
+      animation: slideIn 0.2s ease both;
+      transition: background 0.15s;
+    }
+
+    .todo-item:last-child { border-bottom: none; }
+    .todo-item:hover { background: #fafaf7; }
+    .todo-item.done { background: #fafaf7; }
+
+    @keyframes slideIn {
+      from { opacity: 0; transform: translateY(-8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes fadeOut {
+      to { opacity: 0; transform: translateX(20px); max-height: 0; padding: 0; }
+    }
+
+    .todo-item.removing {
+      animation: fadeOut 0.2s ease forwards;
+    }
+
+    /* Custom checkbox */
+    .check-wrap {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      position: relative;
+    }
+
+    .check-wrap input[type="checkbox"] {
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border: 2px solid var(--ink);
+      cursor: pointer;
+      background: #fff;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .check-wrap input[type="checkbox"]:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    .check-wrap::after {
+      content: '✓';
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+
+    .check-wrap:has(input:checked)::after { opacity: 1; }
+
+    .todo-text {
+      flex: 1;
+      font-size: 0.97rem;
+      line-height: 1.4;
+      transition: color 0.2s;
+    }
+
+    .todo-item.done .todo-text {
+      color: var(--done-color);
+      text-decoration: line-through;
+      text-decoration-color: var(--accent);
+    }
+
+    .delete-btn {
+      flex-shrink: 0;
+      width: 28px;
+      height: 28px;
+      background: none;
+      border: none;
+      cursor: pointer;
+      color: #ccc;
+      font-size: 1.1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: color 0.15s, transform 0.1s;
+      line-height: 1;
+    }
+
+    .delete-btn:hover { color: var(--accent); transform: scale(1.2); }
+
+    /* Loading skeleton */
+    .skeleton {
+      height: 52px;
+      background: linear-gradient(90deg, #eee 25%, #f5f5f5 50%, #eee 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s infinite;
+      border-bottom: 1px solid #e0ddd5;
+    }
+
+    @keyframes shimmer {
+      0%   { background-position: 200% 0; }
+      100% { background-position: -200% 0; }
+    }
+
+    /* Footer */
+    footer {
+      margin-top: 2rem;
+      text-align: center;
+      font-size: 0.75rem;
+      color: #bbb;
+      font-family: 'Syne', sans-serif;
+      letter-spacing: 0.08em;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div class="header-label">MY LIST / הרשימה שלי</div>
+      <h1>משימות</h1>
+      <div class="stats" id="stats">טוען...</div>
+    </header>
+
+    <div class="input-row">
+      <input type="text" id="new-todo" placeholder="משימה חדשה..." autocomplete="off">
+      <button id="add-btn" title="הוסף">+</button>
+    </div>
+
+    <div class="filters">
+      <button class="filter-btn active" data-filter="all">הכל</button>
+      <button class="filter-btn" data-filter="active">פתוחות</button>
+      <button class="filter-btn" data-filter="done">הושלמו</button>
+    </div>
+
+    <div id="todo-list">
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+      <div class="skeleton"></div>
+    </div>
+
+    <footer>STOREDATA &mdash; 2025</footer>
+  </div>
+
+  <script>
+    let todos = [];
+    let filter = 'all';
+
+    const list = document.getElementById('todo-list');
+    const input = document.getElementById('new-todo');
+    const stats = document.getElementById('stats');
+
+    async function fetchTodos() {
+      const res = await fetch('/api/todos');
+      todos = await res.json();
+      render();
+    }
+
+    async function addTodo() {
+      const text = input.value.trim();
+      if (!text) { input.focus(); return; }
+      input.value = '';
+      const res = await fetch('/api/todos', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ text })
+      });
+      const todo = await res.json();
+      todos.unshift(todo);
+      render();
+    }
+
+    async function toggleTodo(id) {
+      await fetch(`/api/todos/${id}`, { method: 'PATCH' });
+      const t = todos.find(t => t.id === id);
+      if (t) t.done = t.done ? 0 : 1;
+      render();
+    }
+
+    async function deleteTodo(id) {
+      const el = document.querySelector(`[data-id="${id}"]`);
+      if (el) { el.classList.add('removing'); await new Promise(r => setTimeout(r, 200)); }
+      await fetch(`/api/todos/${id}`, { method: 'DELETE' });
+      todos = todos.filter(t => t.id !== id);
+      render();
+    }
+
+    function render() {
+      const filtered = todos.filter(t => {
+        if (filter === 'active') return !t.done;
+        if (filter === 'done')   return t.done;
+        return true;
+      });
+
+      const total = todos.length;
+      const done  = todos.filter(t => t.done).length;
+      const open  = total - done;
+      stats.innerHTML = `<span>${open}</span> פתוחות &nbsp;·&nbsp; <span>${done}</span> הושלמו &nbsp;·&nbsp; ${total} סה"כ`;
+
+      if (filtered.length === 0) {
+        list.innerHTML = '';
+        return;
+      }
+
+      list.innerHTML = filtered.map(t => `
+        <div class="todo-item ${t.done ? 'done' : ''}" data-id="${t.id}">
+          <div class="check-wrap">
+            <input type="checkbox" ${t.done ? 'checked' : ''} onchange="toggleTodo(${t.id})">
+          </div>
+          <span class="todo-text">${escHtml(t.text)}</span>
+          <button class="delete-btn" onclick="deleteTodo(${t.id})" title="מחק">✕</button>
+        </div>
+      `).join('');
+    }
+
+    function escHtml(s) {
+      return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    // Filter buttons
+    document.querySelectorAll('.filter-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        filter = btn.dataset.filter;
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        render();
+      });
+    });
+
+    // Add on Enter
+    input.addEventListener('keydown', e => { if (e.key === 'Enter') addTodo(); });
+    document.getElementById('add-btn').addEventListener('click', addTodo);
+
+    fetchTodos();
+  </script>
+</body>
+</html>
